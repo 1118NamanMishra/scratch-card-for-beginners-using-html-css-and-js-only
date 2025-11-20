@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Scratch & Win — Gamified Card</title>
+  <style>
+    :root {
+      --bg: #0f1724;
+      --card: #0b1220;
+      --accent: #ffb86b;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(180deg, #071029, var(--bg));
+      font-family: Inter, system-ui, Segoe UI, Roboto, -apple-system, 'Helvetica Neue', Arial;
+      color: #e6eef8;
+    }
+
+    .card {
+      width: 520px;
+      max-width: 95%;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #102233 0%, #082033 100%);
+      box-shadow: 0 10px 30px rgba(2,6,23,0.7);
+      padding: 30px;
+      text-align: center;
+      overflow: hidden;
+    }
+    .card h1 { margin: 0 0 10px; font-size: 22px; }
+    .card p { margin: 0 0 18px; color: var(--muted); }
+
+    .prize {
+      position: relative;
+      width: 320px;
+      height: 200px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #fde68a, #fb923c);
+      display: grid;
+      place-items: center;
+      margin: 0 auto;
+    }
+
+    .prize img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 16px;
+      display: block;
+    }
+
+    canvas.scratch {
+      position: absolute;
+      inset: 0;
+      display: block;
+      border-radius: 16px;
+    }
+
+    #flipCard {
+      margin-top: 24px;
+      background: linear-gradient(135deg, #e4a282, #e4a282);
+      color: #0f1724;
+      border: none;
+      padding: 14px 22px;
+      font-size: 18px;
+      font-weight: 700;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.3s ease;
+    }
+    #flipCard:hover { background: #0f1724; transform: scale(1.05); color: #e4a282; }
+    #flipCard:active { transform: scale(0.95); }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, rgba(2,6,23,0.6), rgba(2,6,23,0.9));
+      z-index: 120;
+    }
+    .modal.show { display: flex; }
+
+    .modal-card {
+      width: 520px;
+      max-width: 94%;
+      background: var(--card);
+      border-radius: 14px;
+      padding: 30px;
+      box-shadow: 0 18px 40px rgba(2,6,23,0.6);
+      text-align: center;
+      position: relative;
+    }
+
+    .coupon {
+      display: inline-block;
+      background: linear-gradient(90deg, #111827, #0f1724);
+      padding: 14px 20px;
+      border-radius: 10px;
+      margin: 14px 0;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #fff;
+    }
+
+    .giftbox {
+      font-size: 64px;
+      animation: popRotate 3s ease forwards;
+      margin-bottom: 12px;
+      display: inline-block;
+    }
+
+    @keyframes popRotate {
+      0% { transform: scale(1) rotate(0deg); }
+      40% { transform: scale(3) rotate(-45deg); }
+      70% { transform: scale(0.95) rotate(10deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    button {
+      background: var(--accent);
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      color: #111;
+      font-weight: 700;
+      cursor: pointer;
+      margin: 6px;
+      transition: background 0.3s ease, transform 0.2s ease;
+    }
+    button:active { transform: scale(0.97); }
+
+ .inline-toast {
+  background: #ffd08a;
+  color: #111827;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity .22s ease, transform .22s ease;
+}
+.inline-toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+
+    .confetti-piece {
+      position: absolute;
+      width: 10px;
+      height: 16px;
+      opacity: 0;
+      border-radius: 2px;
+    }
+
+    @keyframes popConf {
+      0% { opacity: 1; transform: translateY(0) rotate(10deg); }
+      100% { opacity: 1; transform: translateY(480px) rotate(520deg); }
+    }
+
+  .logo {
+  display: flex;
+  flex-direction: column;      
+  justify-content: center;
+  align-items: center;
+  animation: fadeInLogo 1.2s ease;
+  margin-top: 5rem;
+  margin-bottom: -5rem;
+}
+
+.logo img {
+  width: 120px;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.logo img:hover {
+  transform: scale(1.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.logo-title {
+  margin-top: 10px;
+  font-size: 20px;
+  color: #e4a282;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-align: center;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+@keyframes fadeInLogo {
+  0% { opacity: 0; transform: translateY(-20px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+
+  </style>
+</head>
+<body>
+   <div class="logo">
+  <img src="../images/logo.png" alt="Brand Logo" />
+  <h1 class="logo-title">Atlas Travel House – Events</h1>
+</div>
+
+  <div class="card">
+  <h1>Exclusive Rewards Awaits!</h1>
+<p>Scratch the panel to reveal a special travel or event discount from Atlas Travel House </p>
+
+
+    <div class="prize" id="prize">
+      <img src="../images/London Voucher.png" alt="Coupon Image" />
+      <canvas class="scratch" id="scratchCanvas"></canvas>
+    </div>
+
+    <button id="flipCard">🎁 Click to Reveal Code</button>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="modal-card">
+      <div class="giftbox">🎁</div>
+      <h3>Congratulations 🎉</h3>
+      <p style="color:var(--muted)">Your coupon code is:</p>
+      <div class="coupon" id="couponCode">SAVE-000-XX-0000</div>
+
+      <div style="margin-top:12px; display: flex; flex-direction: column; align-items: center; gap: 10px;">
+  <div>
+    <button id="copyBtn">Copy Code</button>
+    <button id="closeBtn">Close</button>
+  </div>
+
+  <span id="modalToast" class="inline-toast" role="status" aria-live="polite"> Code copied</span>
+</div>
+
+    </div>
+  </div>
+
+  <div id="confettiRoot" style="position:fixed;inset:0;pointer-events:none;z-index:110"></div>
+
+
+
+
+  <script>
+    const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+    const makeCoupon=()=>`SAVE-${rand(100,999)}-${String.fromCharCode(rand(65,90))}${String.fromCharCode(rand(65,90))}-${rand(1000,9999)}`;
+
+    const modal=document.getElementById('modal');
+    const couponEl=document.getElementById('couponCode');
+    const confRoot=document.getElementById('confettiRoot');
+    const copyBtn=document.getElementById('copyBtn');
+    const toast=document.getElementById('modalToast');
+
+    const showModal=(code)=>{
+      couponEl.textContent=code;
+      modal.classList.add('show');
+      launchConfetti();
+    };
+    const hideModal=()=>{
+      modal.classList.remove('show');
+      clearConfetti();
+      toast.classList.remove('show');
+    };
+
+    document.getElementById('closeBtn').onclick = hideModal;
+    document.getElementById('flipCard').onclick = ()=> showModal(makeCoupon());
+
+    copyBtn.addEventListener('click', async ()=>{
+      const text = couponEl.textContent || couponEl.innerText || '';
+      if(!text) return console.warn('No coupon text to copy');
+
+      try {
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          await navigator.clipboard.writeText(text);
+          showInlineToast();
+          return;
+        }
+        throw new Error('Clipboard API not available');
+      } catch (err) {
+        console.warn('Clipboard API failed, using fallback:', err);
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, ta.value.length);
+          const ok = document.execCommand('copy');
+          ta.remove();
+          if(ok) { showInlineToast(); return; }
+          throw new Error('execCommand copy failed');
+        } catch (err2) {
+          console.error('Fallback copy failed:', err2);
+          alert('Copy failed — please select and copy the code manually:\n\n' + text);
+        }
+      }
+    });
+
+    function showInlineToast(){
+      toast.classList.add('show');
+      clearTimeout(showInlineToast._t);
+      showInlineToast._t = setTimeout(()=> toast.classList.remove('show'), 1400);
+    }
+
+    (function(){
+      const canvas=document.getElementById('scratchCanvas');
+      const prize=document.getElementById('prize');
+      const ctx=canvas.getContext('2d');
+      const dpr=window.devicePixelRatio||1;
+
+      function resize(){
+        const r=prize.getBoundingClientRect();
+        canvas.width=r.width*dpr;
+        canvas.height=r.height*dpr;
+        canvas.style.width=r.width+'px';
+        canvas.style.height=r.height+'px';
+        drawOverlay();
+      }
+
+      function drawOverlay(){
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        const g=ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+        g.addColorStop(0,'#e4a282');
+        g.addColorStop(1,'#e4a282');
+        ctx.fillStyle=g;
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.globalAlpha=0.06;
+        for(let i=0;i<150;i++){
+          ctx.fillRect(Math.random()*canvas.width,Math.random()*canvas.height,Math.random()*6,Math.random()*6);
+        }
+        ctx.globalAlpha=1;
+        ctx.globalCompositeOperation='destination-out';
+      }
+
+      resize();
+      let down=false, revealed=false;
+      const getP=e=>{
+        const r=canvas.getBoundingClientRect();
+        const p=e.touches?e.touches[0]:e;
+        return { x: (p.clientX - r.left) * dpr, y: (p.clientY - r.top) * dpr };
+      };
+
+      const move = e => {
+        if(!down || revealed) return;
+        e.preventDefault();
+        const p = getP(e);
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,28*dpr,0,Math.PI*2);
+        ctx.fill();
+      };
+
+      const check = () => {
+        const img = ctx.getImageData(0,0,canvas.width,canvas.height).data;
+        let count = 0;
+        for(let i=3;i<img.length;i+=4){
+          if(img[i] === 0) count++;
+        }
+        const pct = (count / (canvas.width * canvas.height)) * 100;
+        if(pct > 70 && !revealed){
+          revealed = true;
+          canvas.style.transition = 'opacity 400ms ease';
+          canvas.style.opacity = '0';
+          canvas.style.pointerEvents = 'none';
+          setTimeout(()=> showModal(makeCoupon()), 420);
+        }
+      };
+
+      canvas.addEventListener('pointerdown', e => { if(!revealed){ down = true; move(e); }});
+      canvas.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', ()=> { down = false; check(); });
+      window.addEventListener('resize', resize);
+    })();
+
+    function launchConfetti(){ clearConfetti(); for(let i=0;i<60;i++){ const el=document.createElement('div'); el.className='confetti-piece'; el.style.left=rand(10,90)+'%'; el.style.top=rand(5,30)+'%'; el.style.background=['#ff5252','#ffb86b','#60a5fa','#7c3aed','#34d399'][rand(0,4)]; el.style.animation=`popConf ${rand(900,1800)}ms forwards ${rand(0,200)}ms`; confRoot.appendChild(el);} setTimeout(clearConfetti,3000); }
+    function clearConfetti(){ while(confRoot.firstChild) confRoot.removeChild(confRoot.firstChild); }
+
+    console.log('Scratch & Coupon script loaded — clipboard available:', !!navigator.clipboard);
+  </script>
+</body>
+</html>
